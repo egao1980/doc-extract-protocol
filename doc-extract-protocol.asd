@@ -1,5 +1,5 @@
 (defsystem "doc-extract-protocol"
-  :version "0.4.0"
+  :version "0.5.0"
   :description "CLOS document extraction + canonical extracted-document model"
   :author "egao1980"
   :license "MIT"
@@ -13,7 +13,9 @@
                ;; the last end-of-central-directory record (a stored embedded package).
                (:version "compression-protocol" "0.5.1")
                (:version "compression-backend-chipz" "0.3.0")
-               (:version "xml-protocol" "0.1.0") (:version "xml-backend-native" "0.1.1"))
+               (:version "xml-protocol" "0.1.0") (:version "xml-backend-native" "0.1.1")
+               ;; XLSX date serials → calendar dates (number formats, issue #7).
+               (:version "datetime-protocol" "0.4.0"))
   :serial t
   :pathname "src"
   :components ((:file "package")
@@ -28,6 +30,7 @@
                (:file "registry")
                (:file "normalize")
                (:file "html")
+               (:file "office-numfmt")
                (:file "office"))
   :in-order-to ((test-op (test-op "doc-extract-protocol/tests"))))
 
@@ -45,7 +48,8 @@
                (:file "markup-spans-test")
                (:file "normalize-test")
                (:file "registry-test")
-               (:file "office-test"))
+               (:file "office-test")
+               (:file "office-formats-test"))
   :perform (test-op (o c)
              (unless (symbol-call :rove :run c)
                (error "tests failed for ~A" (component-name c)))))
