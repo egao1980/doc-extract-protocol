@@ -8,6 +8,17 @@ excel-report.xlsx     Excel layout: shared strings by index, numbers, a formula
                       with its cached value, two sheets
 python-docx-report.docx  heading, a paragraph split into runs mid-word,
                       an entity (R&D), a 2x2 table
+office-formats.xlsx   (issue #7) number formats: built-in ids and custom codes,
+                      dates and times in the 1900 date system (with serials 0,
+                      59, 60 and 61 around the leap-year bug), a hidden sheet,
+                      core properties
+office-1904.xlsx      the same dates in the 1904 date system
+office-lists.docx     (issue #7) bullet and numbered lists on two levels,
+                      header and footer, core properties
+office-expected.sexp  openpyxl's own reading of the date cells (datetime / time
+                      isoformat, timedelta seconds) and the core properties as
+                      python-docx / openpyxl read them: the tests compare
+                      against these
 """
 import os
 import sys
@@ -65,4 +76,129 @@ t.cell(0, 1).text = "q2"
 t.cell(1, 0).text = "North"
 t.cell(1, 1).text = "135"
 d.save(os.path.join(out, "python-docx-report.docx"))
+
+# Issue #7: number formats, date systems, lists, headers / footers, core
+# properties.
+import datetime
+from openpyxl import load_workbook
+from openpyxl.utils.datetime import CALENDAR_MAC_1904
+
+CREATED = datetime.datetime(2024, 1, 2, 3, 4, 5)
+MODIFIED = datetime.datetime(2025, 6, 7, 8, 9, 10)
+
+# (value, number_format); column A is a label, column B the value.
+FORMAT_ROWS = [
+    ("iso date", datetime.datetime(2025, 11, 30), "yyyy-mm-dd"),
+    ("date time", datetime.datetime(2025, 11, 30, 14, 5, 9), "yyyy-mm-dd h:mm:ss"),
+    ("id 14", datetime.datetime(2025, 11, 30), "mm-dd-yy"),
+    ("id 15", datetime.datetime(2025, 11, 30), "d-mmm-yy"),
+    ("long date", datetime.datetime(2025, 11, 30), "dddd, mmmm d, yyyy"),
+    ("id 18", datetime.time(14, 5, 9), "h:mm AM/PM"),
+    ("id 21", 0.5, "h:mm:ss"),
+    ("id 22", datetime.datetime(2025, 11, 30, 18, 30), "m/d/yyyy h:mm"),
+    ("id 46", datetime.timedelta(hours=26, minutes=3), "[h]:mm:ss"),
+    ("ms", datetime.datetime(2025, 11, 30, 1, 2, 3, 250000), "hh:mm:ss.000"),
+    ("serial 0", 0, "yyyy-mm-dd"),
+    ("serial 1", datetime.datetime(1900, 1, 1), "yyyy-mm-dd"),
+    ("serial 59", datetime.datetime(1900, 2, 28), "yyyy-mm-dd"),
+    ("serial 60", 60, "yyyy-mm-dd"),
+    ("serial 61", 61, "yyyy-mm-dd"),
+    ("id 10", 0.25, "0.00%"),
+    ("id 4", 1234.5, "#,##0.00"),
+    ("negative", -1234.5, "#,##0.00;[Red](#,##0.00)"),
+    ("currency", 1234.5, '"$"#,##0.00'),
+    ("id 11", 12345.678, "0.00E+00"),
+    ("id 12", 1.5, "# ?/?"),
+    ("zero", 0, '0.00;-0.00;"zero"'),
+    ("literal", 42, "000-00"),
+    ("thousands", 1234567, "#,##0,"),
+    ("float noise", 0.1 + 0.2, "0.000"),
+    ("text", "Text", "@"),
+    ("general", 135, "General"),
+]
+
+for name, epoch in [("office-formats.xlsx", None), ("office-1904.xlsx", CALENDAR_MAC_1904)]:
+    wb = Workbook()
+    if epoch is not None:
+        wb.epoch = epoch
+    ws = wb.active
+    ws.title = "Formats"
+    for i, (label, value, fmt) in enumerate(FORMAT_ROWS, start=1):
+        ws.cell(row=i, column=1, value=label)
+        c = ws.cell(row=i, column=2, value=value)
+        c.number_format = fmt
+    hidden = wb.create_sheet("Hidden")
+    hidden["A1"] = "secret"
+    hidden.sheet_state = "hidden"
+    wb.properties.title = "Formats workbook"
+    wb.properties.creator = "Fixture Bot"
+    wb.properties.created = CREATED
+    wb.properties.modified = MODIFIED
+    wb.save(os.path.join(out, name))
+
+d = docx.Document()
+cp = d.core_properties
+cp.title = "Lists and furniture"
+cp.author = "Fixture Bot"
+cp.subject = "issue 7"
+cp.keywords = "lists; headers"
+cp.language = "en-GB"
+cp.created = CREATED
+cp.modified = MODIFIED
+cp.last_modified_by = "Editor Bot"
+cp.revision = 3
+sec = d.sections[0]
+sec.header.paragraphs[0].text = "Running head"
+sec.footer.paragraphs[0].text = "Page footer"
+d.add_heading("Shopping", 1)
+d.add_paragraph("Fruit", style="List Bullet")
+d.add_paragraph("Apples", style="List Bullet 2")
+d.add_paragraph("Pears", style="List Bullet 2")
+d.add_paragraph("Bread", style="List Bullet")
+d.add_paragraph("Between the lists.")
+d.add_paragraph("First step", style="List Number")
+d.add_paragraph("Second step", style="List Number")
+d.add_paragraph("Sub step", style="List Number 2")
+d.add_paragraph("Third step", style="List Number")
+d.save(os.path.join(out, "office-lists.docx"))
+
+
+def lisp_string(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+def iso_z(dt):
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+with open(os.path.join(out, "office-expected.sexp"), "w") as f:
+    f.write(";;; Written by make-office-fixtures.py: openpyxl / python-docx readings.\n")
+    f.write("(:xlsx-dates\n (")
+    for name in ["office-formats.xlsx", "office-1904.xlsx"]:
+        ws = load_workbook(os.path.join(out, name))["Formats"]
+        for row in ws.iter_rows(min_col=2, max_col=2):
+            c = row[0]
+            if not c.is_date:
+                continue
+            v = c.value
+            if isinstance(v, datetime.timedelta):
+                kind, val = ":duration", repr(v.total_seconds()) + "d0"
+            elif isinstance(v, datetime.datetime):
+                kind, val = ":datetime", lisp_string(v.isoformat())
+            else:
+                kind, val = ":time", lisp_string(v.isoformat())
+            f.write("\n  (%s %s %s %s %s)" % (lisp_string(name), lisp_string(c.coordinate),
+                                            lisp_string(c.number_format), kind, val))
+    f.write(")\n")
+    p = load_workbook(os.path.join(out, "office-formats.xlsx")).properties
+    f.write(" :xlsx-core (:title %s :creator %s :created %s :modified %s)\n"
+            % (lisp_string(p.title), lisp_string(p.creator), lisp_string(iso_z(p.created)),
+               lisp_string(iso_z(p.modified))))
+    cp = docx.Document(os.path.join(out, "office-lists.docx")).core_properties
+    f.write(" :docx-core (:title %s :creator %s :subject %s :keywords %s :language %s"
+            " :last-modified-by %s :revision %d :created %s :modified %s))\n"
+            % (lisp_string(cp.title), lisp_string(cp.author), lisp_string(cp.subject),
+               lisp_string(cp.keywords), lisp_string(cp.language),
+               lisp_string(cp.last_modified_by), cp.revision,
+               lisp_string(iso_z(cp.created)), lisp_string(iso_z(cp.modified))))
 print("ok")
