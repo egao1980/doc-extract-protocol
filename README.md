@@ -33,7 +33,7 @@ Every backend normalizes into a typed block tree (`schema-protocol` `defschema`)
 - Lossless interchange: `dump-document` / `parse-extracted-document` (JSON data model) and `document->sexp` / `sexp->document`
 - Markup: `dump-markup` / `parse-markup` — CommonMark + `<!-- {#id …} -->` (lossy-tolerant). Markdown is read by [`markdown-protocol`](https://github.com/egao1980/markdown-protocol); emphasis, strong, strike, code spans and links become `annotation-span`s (`:emphasis` `:strong` `:strike` `:code` `:link` with the url as `target`) over the block's plain text, and `dump-markup` writes them back as markdown. `inlines-text-spans` maps markdown-protocol inlines to (text, spans)
 - Fidelity: `document-equivalent-p` at `:text`, `:structure`, `:strict`
-- Ids: `compute-block-id` / `ensure-ids` — portable SHA-256, override via `*block-digest-fn*`
+- Ids: `compute-block-id` / `ensure-ids` — SHA-256 from crypto-protocol (built in, no crypto backend needed since 0.5.2; a loaded backend takes over), override via `*block-digest-fn*`
 
 `sections->document` upgrades 0.1 section lists. Chunker helper: `split-block-tree` (stamps `:block-id` + `:section-path`; skips furniture).
 

@@ -6,6 +6,12 @@
   (ok (equal "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
              (doc-extract-protocol:portable-digest "abc"))))
 
+(deftest ids-need-no-crypto-backend
+  "crypto-protocol's built-in SHA-256 serves when no backend is set."
+  (let ((crypto-protocol:*crypto-backend* nil))
+    (ok (equal "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+               (doc-extract-protocol:portable-digest "abc")))))
+
 (deftest same-content-same-ids
   (let ((a (make-sample-doc :title "Same"))
         (b (make-sample-doc :title "Same")))
