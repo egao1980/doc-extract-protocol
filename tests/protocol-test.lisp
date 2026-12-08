@@ -58,3 +58,18 @@
   (if (doc-extract-protocol:zip-available-p)
       (ok t)
       (skip "compression-protocol zip not loaded")))
+
+;;; #9: RETRY is exported, so a handler in another package names it.
+(deftest retry-restart-is-exported
+  (ok (eq :external (nth-value 1 (find-symbol "RETRY" :doc-extract-protocol))))
+  (let ((tries 0))
+    (ok (equal "fallback"
+               (handler-bind ((doc-extract-protocol:doc-extract-unsupported
+                                (lambda (c)
+                                  (if (< (incf tries) 2)
+                                      (invoke-restart 'doc-extract-protocol:retry)
+                                      (use-value "fallback" c)))))
+                 (doc-extract-protocol:extract-text
+                  (doc-extract-protocol:make-default-doc-extract-backend)
+                  "x.pdf" :format :pdf))))
+    (ok (= 2 tries))))

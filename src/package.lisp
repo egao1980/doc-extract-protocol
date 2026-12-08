@@ -164,6 +164,7 @@
            #:find-extractor
            #:canonicalize-format
            #:use-backend
+           #:retry
 
            #:zip-available-p
            #:html-backend-bound-p
