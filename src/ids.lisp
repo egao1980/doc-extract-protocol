@@ -1,7 +1,8 @@
 (in-package #:doc-extract-protocol)
 
 ;;; Content-addressed block ids. *BLOCK-DIGEST-FN* is the hook
-;;; (octets → hex string). Default = SHA-256 through crypto-protocol.
+;;; (octets → hex string). Default = SHA-256 through crypto-protocol: its
+;;; built-in code, or the loaded crypto backend when there is one.
 
 (defvar *block-digest-fn* nil
   "When bound, a function of (octets) → lowercase hex digest string.")

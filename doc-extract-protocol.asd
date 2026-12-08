@@ -1,11 +1,12 @@
 (defsystem "doc-extract-protocol"
-  :version "0.5.1"
+  :version "0.5.2"
   :description "CLOS document extraction + canonical extracted-document model"
   :author "egao1980"
   :license "MIT"
   :depends-on ("schema-protocol" (:version "markdown-protocol" "0.1.0")
                (:version "encoding-protocol" "0.3.0")
-               "crypto-protocol" "crypto-backend-ironclad"
+               ;; block ids: SHA-256 built into crypto-protocol 0.6.0, no backend
+               (:version "crypto-protocol" "0.6.0")
                ;; DOCX / XLSX: zip parts read with compression-protocol (deflate by
                ;; the chipz backend), parsed with xml-protocol (native backend).
                ;; Damaged input signals their own conditions (compression-error,
