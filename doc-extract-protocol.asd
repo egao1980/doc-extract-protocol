@@ -1,7 +1,7 @@
 (defsystem "doc-extract-protocol"
   :version "0.5.2"
   :description "CLOS document extraction + canonical extracted-document model"
-  :author "egao1980"
+  :author "Nikolai Matiushev"
   :license "MIT"
   :depends-on ("schema-protocol" (:version "markdown-protocol" "0.1.0")
                (:version "encoding-protocol" "0.3.0")
