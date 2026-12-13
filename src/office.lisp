@@ -996,10 +996,12 @@
    FALSE; str, e and d: <v> as written, a formula's cached value. A number
    (n, the default) shows in its number format: FORMATS holds the format
    code of each cellXfs index (the cell's s attribute), DATE1904 the
-   workbook's date system. A formatted number's ATTRS keep its typed value
-   (see FORMAT-EXCEL-NUMBER): (:value-type :datetime :value
-   \"2025-11-30T00:00:00\" :number-format \"yyyy-mm-dd\"). Formulas
-   themselves are not cell text."
+   workbook's date system. ATTRS keep the typed value, as openpyxl's
+   data_type reads it: a formatted number's (see FORMAT-EXCEL-NUMBER)
+   (:value-type :datetime :value \"2025-11-30T00:00:00\" :number-format
+   \"yyyy-mm-dd\"), a General number's (:value-type :number :value 120), a
+   boolean's (:value-type :boolean :value T) or NIL. Strings have none.
+   Formulas themselves are not cell text."
   (let* ((type (or (%attr c "t") "n"))
          (v (%sml-child c "v"))
          (value (and v (stack-xml:xml-element-text v))))
@@ -1013,15 +1015,23 @@
          (and index shared-strings (< index (length shared-strings))
               (aref shared-strings index))))
       ((string= type "b")
-       (if (equal "1" (%trim-ws value)) "TRUE" "FALSE"))
+       (let ((true (equal "1" (%trim-ws value))))
+         (values (if true "TRUE" "FALSE")
+                 (list :value-type :boolean :value true))))
       ((string= type "n")
        (let* ((xf (or (%int (%attr c "s")) 0))
               (code (and formats (< xf (length formats)) (aref formats xf))))
          (multiple-value-bind (text typed value-type)
              (format-excel-number value code :date1904 date1904)
            (values text
-                   (and value-type
-                        (list :value-type value-type :value typed :number-format code))))))
+                   (if value-type
+                       (list :value-type value-type :value typed :number-format code)
+                       (let ((number (%numfmt-read-number value)))
+                         (and number
+                              (list :value-type :number
+                                    :value (if (integerp number)
+                                               number
+                                               (coerce number 'double-float))))))))))
       (t value))))
 
 (defun %sml-worksheet-table (root shared-strings &key formats date1904)

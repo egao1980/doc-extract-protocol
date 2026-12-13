@@ -15,6 +15,8 @@ office-formats.xlsx   (issue #7) number formats: built-in ids and custom codes,
 office-1904.xlsx      the same dates in the 1904 date system
 office-lists.docx     (issue #7) bullet and numbered lists on two levels,
                       header and footer, core properties
+office-types.xlsx     (issue #14) General numbers, booleans and number-like
+                      strings: the typed value openpyxl reads (data_type)
 office-expected.sexp  openpyxl's own reading of the date cells (datetime / time
                       isoformat, timedelta seconds) and the core properties as
                       python-docx / openpyxl read them: the tests compare
@@ -136,6 +138,22 @@ for name, epoch in [("office-formats.xlsx", None), ("office-1904.xlsx", CALENDAR
     wb.properties.modified = MODIFIED
     wb.save(os.path.join(out, name))
 
+# Issue #14: General cells keep their type. Column B holds the value.
+TYPE_ROWS = [
+    ("int", 120), ("negative", -3), ("float", 1.5), ("float noise", 0.1 + 0.2),
+    ("big", 1e20), ("small", 1e-3), ("true", True), ("false", False),
+    ("text 120", "120"), ("text TRUE", "TRUE"), ("text", "plain"),
+]
+wb = Workbook()
+ws = wb.active
+ws.title = "Types"
+for i, (label, value) in enumerate(TYPE_ROWS, start=1):
+    ws.cell(row=i, column=1, value=label)
+    ws.cell(row=i, column=2, value=value)
+wb.properties.created = CREATED
+wb.properties.modified = MODIFIED
+wb.save(os.path.join(out, "office-types.xlsx"))
+
 d = docx.Document()
 cp = d.core_properties
 cp.title = "Lists and furniture"
@@ -189,6 +207,21 @@ with open(os.path.join(out, "office-expected.sexp"), "w") as f:
                 kind, val = ":time", lisp_string(v.isoformat())
             f.write("\n  (%s %s %s %s %s)" % (lisp_string(name), lisp_string(c.coordinate),
                                             lisp_string(c.number_format), kind, val))
+    f.write(")\n")
+    f.write(" :xlsx-types\n (")
+    for row in load_workbook(os.path.join(out, "office-types.xlsx"))["Types"].iter_rows(min_col=2, max_col=2):
+        c = row[0]
+        v = c.value
+        if c.data_type == "b":
+            kind, val = ":boolean", "t" if v else "nil"
+        elif c.data_type == "n" and isinstance(v, int):
+            kind, val = ":number", str(v)
+        elif c.data_type == "n":
+            r = repr(v)
+            kind, val = ":number", r.replace("e", "d") if "e" in r else r + "d0"
+        else:
+            kind, val = "nil", "nil"
+        f.write("\n  (%s %s %s)" % (lisp_string(c.coordinate), kind, val))
     f.write(")\n")
     p = load_workbook(os.path.join(out, "office-formats.xlsx")).properties
     f.write(" :xlsx-core (:title %s :creator %s :created %s :modified %s)\n"
