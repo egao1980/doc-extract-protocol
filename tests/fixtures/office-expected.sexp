@@ -31,5 +31,18 @@
   ("office-1904.xlsx" "B13" "yyyy-mm-dd" :datetime "1900-02-28T00:00:00")
   ("office-1904.xlsx" "B14" "yyyy-mm-dd" :datetime "1904-03-01T00:00:00")
   ("office-1904.xlsx" "B15" "yyyy-mm-dd" :datetime "1904-03-02T00:00:00"))
+ :xlsx-types
+ (
+  ("B1" :number 120)
+  ("B2" :number -3)
+  ("B3" :number 1.5d0)
+  ("B4" :number 0.3d0)
+  ("B5" :number 1d+20)
+  ("B6" :number 0.001d0)
+  ("B7" :boolean t)
+  ("B8" :boolean nil)
+  ("B9" nil nil)
+  ("B10" nil nil)
+  ("B11" nil nil))
  :xlsx-core (:title "Formats workbook" :creator "Fixture Bot" :created "2024-01-02T03:04:05Z" :modified "2026-12-03T20:31:13Z")
  :docx-core (:title "Lists and furniture" :creator "Fixture Bot" :subject "issue 7" :keywords "lists; headers" :language "en-GB" :last-modified-by "Editor Bot" :revision 3 :created "2024-01-02T03:04:05Z" :modified "2025-06-07T08:09:10Z"))

@@ -1,5 +1,5 @@
 (defsystem "doc-extract-protocol"
-  :version "0.5.2"
+  :version "0.6.0"
   :description "CLOS document extraction + canonical extracted-document model"
   :author "Nikolai Matiushev"
   :license "MIT"

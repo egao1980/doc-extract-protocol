@@ -75,10 +75,45 @@
       (ok (eq :number (getf attrs :value-type)))
       (ok (= 1234.5d0 (getf attrs :value)))
       (ok (equal "#,##0.00" (getf attrs :number-format))))
-    (ok (null (doc-extract-protocol:block-attrs (%cell-block table 26 1)))
-        "a General number keeps no attrs")
+    (ok (equal '(:value-type :number :value 135)
+               (doc-extract-protocol:block-attrs (%cell-block table 26 1)))
+        "a General number keeps its type and value (issue #14)")
     (ok (null (doc-extract-protocol:block-attrs (%cell-block table 25 1)))
         "a string keeps no attrs")))
+
+(deftest xlsx-general-types-match-openpyxl
+  "Issue #14: a General number has attrs (:value-type :number :value N), a
+   boolean (:value-type :boolean :value T / NIL), a string none: openpyxl's
+   data_type and value for each cell of office-types.xlsx."
+  (let ((table (%sheet-table "office-types.xlsx"))
+        (agree 0)
+        (expected (%office-expected :xlsx-types)))
+    ;; Read in the keyword package: T / NIL come back as :T / :NIL.
+    (dolist (entry expected)
+      (destructuring-bind (ref type value)
+          (mapcar (lambda (x) (case x (:t t) (:nil nil) (t x))) entry)
+        (let* ((row (1- (parse-integer ref :start 1)))
+               (attrs (doc-extract-protocol:block-attrs (%cell-block table row 1)))
+               (same (if type
+                         (and (eq type (getf attrs :value-type))
+                              (equal value (getf attrs :value))
+                              (= 4 (length attrs)))
+                         (null attrs))))
+          (when same (incf agree))
+          (ok same (format nil "~a: openpyxl ~s ~s, got ~s" ref type value attrs)))))
+    (ok (= 11 (length expected)))
+    (ok (= agree (length expected))
+        (format nil "~d of ~d agree with openpyxl" agree (length expected)))))
+
+(deftest xlsx-general-types-excel-layout
+  "Shared strings and a formula's cached number (excel-report.xlsx)."
+  (let ((table (%sheet-table "excel-report.xlsx")))
+    (ok (null (doc-extract-protocol:block-attrs (%cell-block table 0 0))) "t=s: no attrs")
+    (ok (equal '(:value-type :number :value 135)
+               (doc-extract-protocol:block-attrs (%cell-block table 1 1))))
+    (ok (equal '(:value-type :number :value 270)
+               (doc-extract-protocol:block-attrs (%cell-block table 1 2)))
+        "a formula's cached number")))
 
 (deftest xlsx-hidden-sheet-is-marked
   (let ((secs (doc-extract-protocol:extracted-document-blocks
